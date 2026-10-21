@@ -561,6 +561,55 @@
     marcarAtendida: (id) => sb(cliente().from('citas').update({ estado: 'atendida' }).eq('id', id).select().single()).then(desdeDB),
   };
 
+  /* ---------------- Expediente y perfil del colaborador (Recursos Humanos) ----------------
+     Datos personales y documentos de contratación. Sólo Recursos Humanos los lee y escribe (reglas en la base de datos);
+     los datos laborales de `empleados` se cambian únicamente por la función actualizar_datos_laborales. */
+  const colab = {
+    datos: (id) => sb(cliente().from('colaborador_datos').select('*').eq('empleado', id).maybeSingle()).then(desdeDB),
+    guardarDatos: (id, d) => sb(cliente().from('colaborador_datos').upsert(haciaDB(Object.assign({ empleado: id }, d)), { onConflict: 'empleado' }).select().single()).then(desdeDB),
+    actualizarLaborales: (id, cambios) => sb(cliente().rpc('actualizar_datos_laborales', { p_empleado: id, p_cambios: cambios })).then(desdeDB),
+    turnos: () => sb(cliente().from('turnos').select('nombre').order('nombre')).then(f => (f || []).map(x => x.nombre)),
+    departamentos: () => sb(cliente().from('departamentos').select('nombre').order('nombre')).then(f => (f || []).map(x => x.nombre)),
+    direcciones: () => sb(cliente().from('direcciones').select('nombre').order('nombre')).then(f => (f || []).map(x => x.nombre)),
+    resumen: () => sb(cliente().rpc('resumen_documentos_laborales')),
+    catalogo: () => sb(cliente().from('catalogo_documentos_laborales').select('*').order('orden').order('nombre')).then(listaDesdeDB),
+    guardarCatalogo: (item) => sb(cliente().from('catalogo_documentos_laborales').upsert(haciaDB(item), { onConflict: 'id' }).select().single()).then(desdeDB),
+    documentos: (id) => sb(cliente().from('documentos_laborales').select('*').eq('empleado', id)).then(listaDesdeDB),
+    noAplica: (id) => sb(cliente().from('documentos_no_aplica').select('*').eq('empleado', id)).then(listaDesdeDB),
+    marcarNoAplica: (id, tipoId, motivo) => sb(cliente().from('documentos_no_aplica').upsert({ empleado: id, tipo_id: tipoId, motivo }, { onConflict: 'empleado,tipo_id' })),
+    quitarNoAplica: (id, tipoId) => sb(cliente().from('documentos_no_aplica').delete().eq('empleado', id).eq('tipo_id', tipoId)),
+
+    /* Subir un documento al almacenamiento privado «expedientes-laborales» (separado del expediente médico) y registrarlo. */
+    subirDocumento: (empleadoId, archivo, meta) => (async () => {
+      const info = await validarArchivo(archivo);
+      const quitaAcentos = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const base = quitaAcentos(meta.nombre || archivo.name).replace(/\.[A-Za-z0-9]+$/, '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'documento';
+      const aleatorio = Math.random().toString(36).slice(2, 10);
+      const ruta = empleadoId + '/' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '_' + aleatorio + '_' + base + '.' + info.ext;
+      const { error } = await cliente().storage.from('expedientes-laborales').upload(ruta, archivo, { contentType: info.mime, upsert: false });
+      if (error) throw new Error('No se pudo subir el archivo: ' + error.message);
+      const fila = { id: 'DL-' + Date.now().toString(36).toUpperCase() + '-' + aleatorio.toUpperCase(), empleado: empleadoId, tipoId: meta.tipoId || null, nombre: meta.nombre || archivo.name,
+                     fechaEntrega: meta.fechaEntrega || null, vigencia: meta.vigencia || null, notas: meta.notas || null, ruta, mime: info.mime,
+                     tamBytes: archivo.size, tam: Math.max(1, Math.round(archivo.size / 1024)) + ' KB', reemplaza: meta.reemplaza || null };
+      try { return desdeDB(await sb(cliente().from('documentos_laborales').insert(haciaDB(fila)).select().single())); }
+      catch (e) { await cliente().storage.from('expedientes-laborales').remove([ruta]); throw e; }
+    })(),
+    /* Reemplazar: sube el nuevo y marca el anterior como «reemplazado» (el archivo anterior se conserva como evidencia). */
+    reemplazarDocumento: (doc, archivo, meta) => (async () => {
+      const nuevo = await colab.subirDocumento(doc.empleado, archivo, Object.assign({}, meta, { tipoId: doc.tipoId, reemplaza: doc.id }));
+      await sb(cliente().from('documentos_laborales').update({ estado: 'reemplazado' }).eq('id', doc.id));
+      return nuevo;
+    })(),
+    /* Eliminar = baja lógica con motivo: el archivo se conserva como evidencia. */
+    eliminarDocumento: (id, motivo) => sb(cliente().from('documentos_laborales').update(haciaDB({ estado: 'eliminado', motivoBaja: motivo })).eq('id', id).select().single()).then(desdeDB),
+    urlDocumento: (ruta, descargarComo) => (async () => {
+      const { data, error } = await cliente().storage.from('expedientes-laborales').createSignedUrl(ruta, 600, descargarComo ? { download: descargarComo } : undefined);
+      if (error || !data) throw new Error('No se pudo abrir el documento' + (error ? ': ' + error.message : '.'));
+      return data.signedUrl;
+    })(),
+    registrarAcceso: (accion, empleadoId, detalle) => cliente().rpc('registrar_acceso_laboral', { p_accion: accion, p_empleado: empleadoId, p_detalle: detalle || null }).then(() => null, () => null)
+  };
+
   /* ---------------- RRHH ---------------- */
   const FIRMAS_RHF34 = ['Jefe directo', 'Gerente de área', 'Dirección General', 'Recursos Humanos'];
 
@@ -743,7 +792,7 @@
   /* ============================================================
      Administración de acceso — nivel (fijo) y perfil (editable).
      ============================================================ */
-  const MODULOS_ASIGNABLES = ['doctor', 'analisis', 'aptitud', 'indicadores', 'rrhh', 'admin'];    // 'doctor' faltaba: al guardar un perfil se descartaba
+  const MODULOS_ASIGNABLES = ['doctor', 'analisis', 'aptitud', 'expediente', 'indicadores', 'rrhh', 'admin'];    // 'doctor' faltaba: al guardar un perfil se descartaba
 
   const admin = {
     perfiles: () => sb(cliente().from('perfiles').select('*')).then(listaDesdeDB),
@@ -796,7 +845,7 @@
   function perfilesSync() { return (leerCache(config.perfilesCacheKey) || []); }
 
   global.ZX_API = {
-    config, login, verificarMfa, mfa, cambiarClave, cambioClaveObligatorio, sesionActual, cerrarSesion, perfilesSync,
+    config, login, verificarMfa, mfa, cambiarClave, cambioClaveObligatorio, sesionActual, cerrarSesion, perfilesSync, colab,
     empleados, vacaciones, calendario, medico, citas, rrhh, analisis, indicadores, auditoria, privacidad, admin
   };
 })(window);

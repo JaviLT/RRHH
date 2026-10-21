@@ -500,3 +500,11 @@ a.tb-avatar:hover{filter:brightness(1.12)}
 .drop b{display:block;margin-bottom:4px}
 .doc-baja td{opacity:.62}
 .chk-linea{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:0 0 12px}
+
+/* ---- Barra de avance (documentos del colaborador) y nombres largos de módulo en el menú ---- */
+.prog{height:8px;background:var(--c2);border-radius:99px;overflow:hidden}
+.prog>div{height:100%;background:var(--zx);border-radius:99px;transition:width .3s}
+.sb-item>span:nth-child(2){white-space:normal;line-height:1.25;overflow-wrap:anywhere}
+
+.chk.chk-linea{justify-content:flex-start;gap:8px;width:auto;margin:0 0 12px}
+.chk.chk-linea input{width:auto;margin:0;flex:none}

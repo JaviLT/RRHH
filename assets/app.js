@@ -6,7 +6,7 @@
   'use strict';
 
   const API = global.ZX_API;
-  const VERSION = '2.9.0';
+  const VERSION = '3.0.0';
 
   /* ---------------- Tipografía de marca ----------------
      El manual de marca pide Poppins con fallback a Segoe UI. Cargarla con un
@@ -65,6 +65,10 @@
       desc: 'Aptitud laboral, restricciones y recomendaciones por puesto. Sin información clínica.' },
     { id: 'indicadores', activo: false, nombre: 'Indicadores',      ico: '📈', url: 'indicadores.html',
       desc: 'Tablero de salud ocupacional con datos agregados, sin datos clínicos individuales.' },
+    /* Perfil de cada colaborador (datos personales y laborales) y sus documentos de contratación. Lo reciben los perfiles que lo traigan
+       entre sus módulos (Recursos Humanos y Administración); Administración sólo ve los datos laborales. */
+    { id: 'expediente', nombre: 'Expediente, Perfil del Colaborador y Organigrama', ico: '🪪', url: 'expediente.html',
+      desc: 'Perfil de cada colaborador (datos personales y laborales) y los documentos de su contratación.' },
     { id: 'rrhh', activo: false,       nombre: 'Recursos Humanos',  ico: '🗂️', url: 'rrhh.html',
       desc: 'Movimientos RHF-34, maestro de colaboradores y expediente documental.' },
     { id: 'admin',      nombre: 'Administración',    ico: '⚙️', url: 'admin.html',
@@ -473,8 +477,10 @@
   /* Nombre legible de lo que registra la bitácora */
   const ENT_BIT = { historias_clinicas: 'Historia clínica', consultas: 'Consulta', evaluaciones: 'Evaluación', riesgos_trabajo: 'Riesgo de trabajo', incapacidades: 'Incapacidad',
     vacunas: 'Vacuna', documentos_medicos: 'Documento médico', casos_analisis: 'Caso de seguimiento', resultados_analisis: 'Resultado de análisis', programacion_analisis: 'Programación de análisis',
-    programa_evaluaciones: 'Programa de exámenes', vigilancia_epidemiologica: 'Atención y Control de Salud', expedientes_medicos_estado: 'Estado del expediente' };
-  const FIJAS_BIT = { 'expediente.consultar': 'Consulta del expediente', 'documento.consultar': 'Apertura de documento', 'expediente.imprimir': 'Impresión del expediente' };
+    programa_evaluaciones: 'Programa de exámenes', vigilancia_epidemiologica: 'Atención y Control de Salud', expedientes_medicos_estado: 'Estado del expediente',
+    empleados: 'Datos laborales', colaborador_datos: 'Datos personales', documentos_laborales: 'Documento laboral', documentos_no_aplica: 'Documento «no aplica»', catalogo_documentos_laborales: 'Documento requerido' };
+  const FIJAS_BIT = { 'expediente.consultar': 'Consulta del expediente', 'documento.consultar': 'Apertura de documento', 'expediente.imprimir': 'Impresión del expediente',
+    'expediente_laboral.consultar': 'Consulta del perfil (datos personales y documentos)', 'documento_laboral.consultar': 'Apertura de documento laboral' };
   function etiquetaAccion(a) {
     a = String(a || ''); if (FIJAS_BIT[a]) return FIJAS_BIT[a];
     const p = a.split('.'); return ENT_BIT[p[0]] && p[1] ? ENT_BIT[p[0]] + ' ' + p[1] : a;

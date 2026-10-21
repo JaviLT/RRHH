@@ -714,7 +714,7 @@
     const estadoChip = d => d.estado === 'reemplazado' ? ' <span class="chip nt">Reemplazado</span>' : d.estado === 'eliminado' ? ' <span class="chip no" title="' + esc(d.motivoBaja || '') + '">Eliminado</span>' : '';
     return ZX.notaConservacion() +
       (x.esOtro ? '<div class="btn-row" style="margin-bottom:14px"><button class="btn" data-act="subirDoc">⬆ Subir documento</button></div>' : '') +
-      (x.esOtro && nBaja ? '<label class="chk-linea"><input type="checkbox" id="verBaja"' + (verDocsBaja ? ' checked' : '') + '> Mostrar reemplazados y eliminados (' + nBaja + ')</label>' : '') +
+      (x.esOtro && nBaja ? '<label class="chk chk-linea"><input type="checkbox" id="verBaja"' + (verDocsBaja ? ' checked' : '') + '><span>Mostrar reemplazados y eliminados (' + nBaja + ')</span></label>' : '') +
       tabla([
         { t: 'Tipo', k: 'tipo' }, { t: 'Archivo', html: d2 => esc(d2.nombre) + estadoChip(d2) }, { t: 'Fecha', v: d2 => d2.fecha ? fmt(d2.fecha) : '—' },
         { t: 'Tamaño', k: 'tam' }, { t: 'Notas', v: d2 => d2.notas || '—' },

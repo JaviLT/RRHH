@@ -19,7 +19,7 @@
   /* Módulos que un perfil puede llevar. Los universales (vacaciones,
      medico, citas, privacidad) no aparecen: los tiene todo el mundo,
      asignarlos a un perfil no tendría efecto. */
-  const MODULOS_ASIGNABLES = ['doctor', 'analisis', 'aptitud', 'indicadores', 'rrhh', 'admin'];    // Doctor ya se puede dar desde aquí
+  const MODULOS_ASIGNABLES = ['doctor', 'analisis', 'aptitud', 'expediente', 'indicadores', 'rrhh', 'admin'];    // Doctor ya se puede dar desde aquí
 
   const sesion = ZX.requiereSesion('admin');
   if (!sesion) return;

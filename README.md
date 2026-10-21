@@ -4,7 +4,7 @@ Aplicación web interna de Zubex Industrial: expediente médico ocupacional, **E
 Médico Electrónico ZX** (análisis clínicos bajo lineamiento SQF), citas, vacaciones y banco de horas,
 y gestión documental de RRHH, con permisos distintos por nivel y por perfil.
 
-**Versión 2.9.0 · Equipo RMNC · Octubre 2026**
+**Versión 3.0.0 · Equipo RMNC · Octubre 2026**
 
 > **Trabaja únicamente con Supabase.** Ya no existe el modo demo ni ningún dato de ejemplo en el
 > código: todo lo que se ve viene de la base de datos real (proyecto `RRHH`). Las pruebas se hacen
@@ -12,6 +12,12 @@ y gestión documental de RRHH, con permisos distintos por nivel y por perfil.
 
 ## Qué hay de nuevo
 
+- **3.0.0** — **Módulo «Expediente, Perfil del Colaborador y Organigrama»** (`expediente.html`, `assets/page-expediente.js`; migraciones 47 y 48). Lista de colaboradores (búsqueda, filtros, avance de documentos), perfil con **datos laborales**
+  y **datos personales** (CURP, RFC, NSS, domicilio, emergencia), **documentos de contratación** (checklist con estados Pendiente/Entregado/Vencido/No aplica, subir/reemplazar/eliminar con motivo, «otros documentos», archivos conservados como
+  evidencia), historial de cambios y la lista editable de **documentos requeridos** (11 al inicio). **Recursos Humanos** ve y edita todo; **Administración** sólo ve los datos laborales; médico y colaboradores no entran. Todo en la base:
+  `soy_rrhh()`, tablas `colaborador_datos`, `catalogo_documentos_laborales`, `documentos_laborales`, `documentos_no_aplica`, almacenamiento privado `expedientes-laborales` (separado del médico), funciones `actualizar_datos_laborales()` (única vía para
+  que RRHH cambie `empleados`: campos permitidos, catálogos de dirección/departamento/turno, sin ciclos de jefes), `resumen_documentos_laborales()` y `registrar_acceso_laboral()`, auditoría por triggers y lectura de su bitácora por RRHH. No se guardan
+  sueldo ni datos bancarios. El módulo se asigna a los perfiles `rrhh` y `admin` (se agregó a las listas de módulos asignables de `api.js` y de Administración). Pendiente de la segunda etapa: Organigrama, bloqueo de campos gobernados por IBIX, «Mi perfil».
 - **2.9.0** — **Agenda del servicio médico:** lunes, miércoles y jueves, de 15:10 a 17:00; 11 horarios por día (15:10–16:50), **consulta de 10 min y examen médico de 20 min** (migración 45: `agenda_medico_config.duracion_examen_min`/`fin_servicio`,
   `citas.tipo`/`duracion_min`, interruptor `config_portal.empleado_agenda_examen`). El trigger `citas_validar` rechaza en la base de datos las citas que se encimen, que no caigan en un horario de la agenda, en día sin servicio o
   que terminen después del cierre, y fija la duración. El formulario de cita pide el tipo y ofrece sólo los horarios donde la cita completa cabe; la Agenda del médico y *Mis citas* muestran tipo y duración, y la ocupación cuenta un examen como
