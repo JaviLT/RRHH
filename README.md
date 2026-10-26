@@ -4,7 +4,7 @@ Aplicación web interna de Zubex Industrial: expediente médico ocupacional, **E
 Médico Electrónico ZX** (análisis clínicos bajo lineamiento SQF), citas, vacaciones y banco de horas,
 y gestión documental de RRHH, con permisos distintos por nivel y por perfil.
 
-**Versión 3.0.0 · Equipo RMNC · Octubre 2026**
+**Versión 3.1.0 · Equipo RMNC · Octubre 2026**
 
 > **Trabaja únicamente con Supabase.** Ya no existe el modo demo ni ningún dato de ejemplo en el
 > código: todo lo que se ve viene de la base de datos real (proyecto `RRHH`). Las pruebas se hacen
@@ -12,6 +12,13 @@ y gestión documental de RRHH, con permisos distintos por nivel y por perfil.
 
 ## Qué hay de nuevo
 
+- **3.1.0** — **Módulos 2 y 5 del plan, en PILOTO (sólo Administración):** `moper.html` (MOPER — Movimientos de Personal) y `prestamos.html` (Préstamos y Adelantos de Nómina), más la vista compartida «Firmantes»
+  (`assets/page-moper.js`, `assets/page-prestamos.js`, `assets/flujo-comun.js`; migraciones 49, 50 y 51). Parten de los artefactos compartidos «MOPER — Aplicativo (prototipo)» y «Solicitud de préstamos personales y adelantos de nómina»,
+  reconstruidos con datos reales: las **rutas de firma y los cambios de estado los calcula la base de datos** (funciones `moper_*` y `prestamos_*`; las tablas sólo se leen), el **motor de reglas de préstamos** vive en `prestamos_evaluar()`
+  con sus topes en la tabla editable `prestamos_parametros`, la bitácora (`moper_eventos`, `prestamos_eventos`) guarda usuario real, rol, acción y **IP** (de `request.headers`), y la evidencia va a un almacenamiento privado sin permiso de borrado.
+  MOPER sustituye al RHF-34 (sin registros). «Aplicada» no modifica al empleado en esta etapa. **Acceso:** la propiedad `soloAdmin` de `MODULOS` (menú y URL directa) y `soy_admin()` en todas las reglas de la base. **Firmas:** `config_portal.firma_solo_designados`
+  (false = Administración firma como cualquier rol, modo piloto; true = sólo los designados en `flujo_firmantes` y el jefe directo). Gráficas en SVG propio (sin CDN). Pendiente para operar: firmantes, regla de firma, perfiles con acceso, efecto de «Aplicada»,
+  validez de firma y pagaré (Jurídico; se propone pagaré en papel), correos reales y aviso de privacidad.
 - **3.0.0** — **Módulo «Expediente, Perfil del Colaborador y Organigrama»** (`expediente.html`, `assets/page-expediente.js`; migraciones 47 y 48). Lista de colaboradores (búsqueda, filtros, avance de documentos), perfil con **datos laborales**
   y **datos personales** (CURP, RFC, NSS, domicilio, emergencia), **documentos de contratación** (checklist con estados Pendiente/Entregado/Vencido/No aplica, subir/reemplazar/eliminar con motivo, «otros documentos», archivos conservados como
   evidencia), historial de cambios y la lista editable de **documentos requeridos** (11 al inicio). **Recursos Humanos** ve y edita todo; **Administración** sólo ve los datos laborales; médico y colaboradores no entran. Todo en la base:

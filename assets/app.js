@@ -6,7 +6,7 @@
   'use strict';
 
   const API = global.ZX_API;
-  const VERSION = '3.0.0';
+  const VERSION = '3.1.0';
 
   /* ---------------- Tipografía de marca ----------------
      El manual de marca pide Poppins con fallback a Segoe UI. Cargarla con un
@@ -69,6 +69,11 @@
        entre sus módulos (Recursos Humanos y Administración); Administración sólo ve los datos laborales. */
     { id: 'expediente', nombre: 'Expediente, Perfil del Colaborador y Organigrama', ico: '🪪', url: 'expediente.html',
       desc: 'Perfil de cada colaborador (datos personales y laborales) y los documentos de su contratación.' },
+    /* PILOTO (sólo Administración): módulos 2 y 5 del plan. Las reglas de acceso también viven en la base de datos. */
+    { id: 'moper', soloAdmin: true, nombre: 'MOPER — Movimientos de Personal', ico: '📝', url: 'moper.html',
+      desc: 'Solicitudes de alta, cambio de departamento o de puesto, cambio de sueldo y baja, con su ruta de firmas.' },
+    { id: 'prestamos', soloAdmin: true, nombre: 'Préstamos y Adelantos de Nómina', ico: '💵', url: 'prestamos.html',
+      desc: 'Solicitudes de préstamo personal y adelanto de nómina: reglas de política, firmas e indicadores.' },
     { id: 'rrhh', activo: false,       nombre: 'Recursos Humanos',  ico: '🗂️', url: 'rrhh.html',
       desc: 'Movimientos RHF-34, maestro de colaboradores y expediente documental.' },
     { id: 'admin',      nombre: 'Administración',    ico: '⚙️', url: 'admin.html',
@@ -99,6 +104,7 @@
   function puede(persona, moduloId) {
     const m = MODULOS.find(x => x.id === moduloId);
     if (!m || !moduloActivo(m) || !persona) return false;
+    if (m.soloAdmin && persona.perfil !== 'admin') return false;          // módulos en piloto: sólo Administración
     if (m.roles === '*') return true;
     if (m.nivelExtra && persona.nivel === m.nivelExtra) return true;
     const perfiles = (global.ZX_API && global.ZX_API.perfilesSync) ? global.ZX_API.perfilesSync() : [];
@@ -478,7 +484,8 @@
   const ENT_BIT = { historias_clinicas: 'Historia clínica', consultas: 'Consulta', evaluaciones: 'Evaluación', riesgos_trabajo: 'Riesgo de trabajo', incapacidades: 'Incapacidad',
     vacunas: 'Vacuna', documentos_medicos: 'Documento médico', casos_analisis: 'Caso de seguimiento', resultados_analisis: 'Resultado de análisis', programacion_analisis: 'Programación de análisis',
     programa_evaluaciones: 'Programa de exámenes', vigilancia_epidemiologica: 'Atención y Control de Salud', expedientes_medicos_estado: 'Estado del expediente',
-    empleados: 'Datos laborales', colaborador_datos: 'Datos personales', documentos_laborales: 'Documento laboral', documentos_no_aplica: 'Documento «no aplica»', catalogo_documentos_laborales: 'Documento requerido' };
+    empleados: 'Datos laborales', colaborador_datos: 'Datos personales', documentos_laborales: 'Documento laboral', documentos_no_aplica: 'Documento «no aplica»', catalogo_documentos_laborales: 'Documento requerido',
+    moper_solicitudes: 'Solicitud MOPER', prestamos_solicitudes: 'Solicitud de préstamo o adelanto', prestamos_parametros: 'Parámetro de préstamos', flujo_firmantes: 'Firmante designado' };
   const FIJAS_BIT = { 'expediente.consultar': 'Consulta del expediente', 'documento.consultar': 'Apertura de documento', 'expediente.imprimir': 'Impresión del expediente',
     'expediente_laboral.consultar': 'Consulta del perfil (datos personales y documentos)', 'documento_laboral.consultar': 'Apertura de documento laboral' };
   function etiquetaAccion(a) {

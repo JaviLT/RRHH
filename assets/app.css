@@ -508,3 +508,21 @@ a.tb-avatar:hover{filter:brightness(1.12)}
 
 .chk.chk-linea{justify-content:flex-start;gap:8px;width:auto;margin:0 0 12px}
 .chk.chk-linea input{width:auto;margin:0;flex:none}
+
+/* ---- MOPER y Préstamos: ruta de firmas, resultados y gráficas ---- */
+.flujo-pasos{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:8px 0}
+.paso{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;border:2px solid #cbd5e1;color:#64748b;background:#fff}
+.paso.hecho{background:#16a34a;border-color:#16a34a;color:#fff}.paso.actual{border-color:var(--zx,#227EF6);color:var(--zx,#227EF6);box-shadow:0 0 0 3px rgba(34,126,246,.18)}
+.flecha{color:#94a3b8}
+.ruta-v{list-style:none;margin:8px 0 12px;padding:0}.ruta-v li{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+.ruta-v .punto{width:22px;height:22px;border-radius:50%;border:2px solid #cbd5e1;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;margin-top:1px}
+.ruta-v .punto.ok{background:#16a34a;border-color:#16a34a}.ruta-v .punto.no{background:#dc2626;border-color:#dc2626}.ruta-v .punto.sig{border-color:var(--zx,#227EF6)}
+.res-box{border-radius:10px;padding:12px 14px;margin:12px 0;font-size:13.5px}.res-box.ok{background:#dcfce7;color:#166534}.res-box.ex{background:#fef3c7;color:#92400e}.res-box.dev{background:#dbeafe;color:#0D18A8}.res-box.no{background:#fee2e2;color:#991b1b}
+.dato-linea{display:flex;justify-content:space-between;gap:14px;padding:6px 0;border-bottom:1px solid var(--bd,#e2e8f0);font-size:13px}.dato-linea>span:first-child{color:#64748b}.dato-linea>span:last-child{text-align:right;font-weight:600}
+.lista-sel{display:block;width:100%;text-align:left;font:inherit;background:var(--sf,#fff);border:1px solid var(--bd,#e2e8f0);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.lista-sel.sel{border-color:var(--zx,#227EF6);box-shadow:0 0 0 2px rgba(34,126,246,.15)}.lista-sel small{display:block;color:#64748b;margin-top:2px}
+.dos-cols{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:16px;align-items:start}
+@media(max-width:860px){.dos-cols{grid-template-columns:1fr}}
+.grafica svg{width:100%;height:auto;display:block}.leyenda{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-top:6px}.leyenda i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.firmante-chip{display:inline-flex;align-items:center;gap:6px;background:#dbeafe;color:#0D18A8;border-radius:20px;padding:3px 6px 3px 10px;font-size:12px;font-weight:600;margin:0 6px 6px 0}
+.firmante-chip button{border:0;background:transparent;cursor:pointer;color:#0D18A8;font-size:14px;line-height:1;padding:0 2px}

@@ -610,6 +610,53 @@
     registrarAcceso: (accion, empleadoId, detalle) => cliente().rpc('registrar_acceso_laboral', { p_accion: accion, p_empleado: empleadoId, p_detalle: detalle || null }).then(() => null, () => null)
   };
 
+  /* ---------------- MOPER, Préstamos y firmas (piloto: sólo Administración) ----------------
+     Las rutas de firma, los cambios de estado y las reglas de préstamos se calculan en la base de datos (funciones validadas);
+     las tablas sólo se leen. Un usuario que no es Administración no ve filas ni puede usar las funciones. */
+  const flujo = {
+    roles: () => sb(cliente().from('flujo_roles').select('*').order('orden')).then(listaDesdeDB),
+    firmantes: () => sb(cliente().from('flujo_firmantes').select('*')).then(listaDesdeDB),
+    asignar: (rol, empleado) => sb(cliente().from('flujo_firmantes').insert({ rol, empleado })),
+    quitar: (rol, empleado) => sb(cliente().from('flujo_firmantes').delete().eq('rol', rol).eq('empleado', empleado)),
+    soloDesignados: () => sb(cliente().from('config_portal').select('valor').eq('clave', 'firma_solo_designados').maybeSingle()).then(f => !!f && f.valor === 'true', () => false)
+  };
+  const moper = {
+    lista: () => sb(cliente().from('moper_solicitudes').select('*').order('creada', { ascending: false })).then(listaDesdeDB),
+    eventos: () => sb(cliente().from('moper_eventos').select('*').order('ts', { ascending: false }).limit(1000)).then(listaDesdeDB),
+    crear: (tipo, datos) => sb(cliente().rpc('moper_crear', { p_tipo: tipo, p_datos: datos })).then(desdeDB),
+    firmar: (folio, rol) => sb(cliente().rpc('moper_firmar', { p_folio: folio, p_rol: rol })).then(desdeDB),
+    rechazar: (folio, rol, motivo) => sb(cliente().rpc('moper_rechazar', { p_folio: folio, p_rol: rol, p_motivo: motivo })).then(desdeDB),
+    devolver: (folio, rol, texto) => sb(cliente().rpc('moper_devolver', { p_folio: folio, p_rol: rol, p_comentario: texto })).then(desdeDB),
+    reenviar: (folio) => sb(cliente().rpc('moper_reenviar', { p_folio: folio })).then(desdeDB),
+    cancelar: (folio) => sb(cliente().rpc('moper_cancelar', { p_folio: folio })).then(desdeDB)
+  };
+  const prestamos = {
+    lista: () => sb(cliente().from('prestamos_solicitudes').select('*').order('creada', { ascending: false })).then(listaDesdeDB),
+    eventos: () => sb(cliente().from('prestamos_eventos').select('*').order('ts', { ascending: false }).limit(1500)).then(listaDesdeDB),
+    parametros: () => sb(cliente().from('prestamos_parametros').select('*').order('clave')).then(listaDesdeDB),
+    guardarParametro: (clave, valor) => sb(cliente().rpc('prestamos_param_guardar', { p_clave: clave, p_valor: valor })),
+    simular: (p) => sb(cliente().rpc('prestamos_simular', { p })),
+    crear: (p) => sb(cliente().rpc('prestamos_crear', { p })).then(r => ({ solicitud: desdeDB(r.solicitud), evaluacion: r.evaluacion })),
+    firmar: (id, rol) => sb(cliente().rpc('prestamos_firmar', { p_id: id, p_rol: rol })).then(desdeDB),
+    rechazar: (id, rol, motivo) => sb(cliente().rpc('prestamos_rechazar', { p_id: id, p_rol: rol, p_motivo: motivo })).then(desdeDB),
+    devolver: (id, rol, motivo) => sb(cliente().rpc('prestamos_devolver', { p_id: id, p_rol: rol, p_motivo: motivo })).then(desdeDB),
+    adjuntar: (id, archivo) => sb(cliente().rpc('prestamos_adjuntar', { p_id: id, p_archivo: archivo })).then(desdeDB),
+    subirEvidencia: (empleadoId, archivo) => (async () => {
+      const info = await validarArchivo(archivo);
+      const quitaAcentos = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const base = quitaAcentos(archivo.name).replace(/\.[A-Za-z0-9]+$/, '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'evidencia';
+      const ruta = empleadoId + '/' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '_' + Math.random().toString(36).slice(2, 10) + '_' + base + '.' + info.ext;
+      const { error } = await cliente().storage.from('prestamos-evidencias').upload(ruta, archivo, { contentType: info.mime, upsert: false });
+      if (error) throw new Error('No se pudo subir el archivo: ' + error.message);
+      return { ruta, nombre: archivo.name, tipo: info.mime, tamano: archivo.size };
+    })(),
+    urlEvidencia: (ruta) => (async () => {
+      const { data, error } = await cliente().storage.from('prestamos-evidencias').createSignedUrl(ruta, 600);
+      if (error || !data) throw new Error('No se pudo abrir la evidencia' + (error ? ': ' + error.message : '.'));
+      return data.signedUrl;
+    })()
+  };
+
   /* ---------------- RRHH ---------------- */
   const FIRMAS_RHF34 = ['Jefe directo', 'Gerente de área', 'Dirección General', 'Recursos Humanos'];
 
@@ -792,7 +839,7 @@
   /* ============================================================
      Administración de acceso — nivel (fijo) y perfil (editable).
      ============================================================ */
-  const MODULOS_ASIGNABLES = ['doctor', 'analisis', 'aptitud', 'expediente', 'indicadores', 'rrhh', 'admin'];    // 'doctor' faltaba: al guardar un perfil se descartaba
+  const MODULOS_ASIGNABLES = ['doctor', 'analisis', 'aptitud', 'expediente', 'moper', 'prestamos', 'indicadores', 'rrhh', 'admin'];    // 'doctor' faltaba: al guardar un perfil se descartaba
 
   const admin = {
     perfiles: () => sb(cliente().from('perfiles').select('*')).then(listaDesdeDB),
@@ -845,7 +892,7 @@
   function perfilesSync() { return (leerCache(config.perfilesCacheKey) || []); }
 
   global.ZX_API = {
-    config, login, verificarMfa, mfa, cambiarClave, cambioClaveObligatorio, sesionActual, cerrarSesion, perfilesSync, colab,
+    config, login, verificarMfa, mfa, cambiarClave, cambioClaveObligatorio, sesionActual, cerrarSesion, perfilesSync, colab, flujo, moper, prestamos,
     empleados, vacaciones, calendario, medico, citas, rrhh, analisis, indicadores, auditoria, privacidad, admin
   };
 })(window);
