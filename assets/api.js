@@ -255,6 +255,8 @@
   const empleados = {
     lista: () => sbTodo(() => cliente().from('empleados').select('*').order('id')).then(listaDesdeDB),
     uno: (id) => sb(cliente().from('empleados').select('*').eq('id', id).maybeSingle()).then(desdeDB),
+    /* Sólo lo necesario para elegir a una persona (agenda de Vigilancia): nómina, nombre, departamento y puesto de los activos. */
+    directorio: () => sbTodo(() => cliente().from('empleados').select('id,nombre,departamento,puesto').eq('estatus', 'activo').order('id')).then(listaDesdeDB),
     equipo: (jefeId) => sb(cliente().from('empleados').select('*').eq('jefe', jefeId)).then(listaDesdeDB),
     actualizar: (id, campos) => sb(cliente().from('empleados').update(haciaDB(campos)).eq('id', id).select().single()).then(desdeDB),
 
@@ -557,6 +559,11 @@
       catch (e) { if (anterior) await sb(cliente().from('citas').update({ estado: 'confirmada' }).eq('id', anterior)); throw e; }
     })(),
 
+    /* Vigilancia (perfil con 'agendar_citas'): la cita la crea la base de datos —sólo consultas, sin poder leer ni cambiar citas—
+       y devuelve el folio. El trigger citas_validar sigue revisando día, horario, cierre y empalmes. */
+    agendarVigilancia: (datos) => sb(cliente().rpc('agendar_cita_vigilancia', {
+      p_empleado: datos.empleado, p_fecha: datos.fecha, p_hora: datos.hora, p_motivo: datos.motivo || null })),
+
     cancelar: (id, motivo) => sb(cliente().from('citas').update({ estado: 'cancelada' }).eq('id', id).select().single()).then(desdeDB),
     marcarAtendida: (id) => sb(cliente().from('citas').update({ estado: 'atendida' }).eq('id', id).select().single()).then(desdeDB),
   };
@@ -839,7 +846,7 @@
   /* ============================================================
      Administración de acceso — nivel (fijo) y perfil (editable).
      ============================================================ */
-  const MODULOS_ASIGNABLES = ['doctor', 'analisis', 'aptitud', 'expediente', 'moper', 'prestamos', 'indicadores', 'rrhh', 'admin'];    // 'doctor' faltaba: al guardar un perfil se descartaba
+  const MODULOS_ASIGNABLES = ['doctor', 'analisis', 'aptitud', 'expediente', 'moper', 'prestamos', 'indicadores', 'rrhh', 'admin', 'agendar_citas'];    // 'doctor' faltaba: al guardar un perfil se descartaba
 
   const admin = {
     perfiles: () => sb(cliente().from('perfiles').select('*')).then(listaDesdeDB),

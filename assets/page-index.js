@@ -8,7 +8,9 @@
   const root = document.getElementById('root');
 
   const ses0 = API.sesionActual();
-  if (ses0 && ses0.cambioObligatorio === true) location.replace('cuenta.html?cambio=1');      // contraseña temporal con el cambio obligatorio activado: primero se cambia
+  const exclusivo = ses0 && ZX.moduloExclusivo(ses0);                 // cuenta de un solo uso (Vigilancia): entra directo a su pantalla
+  if (ses0 && ses0.cambioObligatorio === true) location.replace('cuenta.html?cambio=1');
+  else if (exclusivo) location.replace(exclusivo.url);      // contraseña temporal con el cambio obligatorio activado: primero se cambia
   else if (ses0) portal().then(avisoModoPruebas); else login();
 
   /* Recordatorio (sólo Administración y servicio médico) mientras haya controles de producción apagados. */

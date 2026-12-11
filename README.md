@@ -4,7 +4,7 @@ Aplicación web interna de Zubex Industrial: expediente médico ocupacional, **E
 Médico Electrónico ZX** (análisis clínicos bajo lineamiento SQF), citas, vacaciones y banco de horas,
 y gestión documental de RRHH, con permisos distintos por nivel y por perfil.
 
-**Versión 3.1.0 · Equipo RMNC · Octubre 2026**
+**Versión 3.2.0 · Equipo ERP · Diciembre 2026**
 
 > **Trabaja únicamente con Supabase.** Ya no existe el modo demo ni ningún dato de ejemplo en el
 > código: todo lo que se ve viene de la base de datos real (proyecto `RRHH`). Las pruebas se hacen
@@ -12,6 +12,14 @@ y gestión documental de RRHH, con permisos distintos por nivel y por perfil.
 
 ## Qué hay de nuevo
 
+- **3.2.0** — **Cuenta de Vigilancia para agendar citas médicas** (`agendar.html`, `assets/page-agendar.js`; migración 52 `vigilancia_agendar_citas`, ya aplicada en Supabase).
+  Perfil nuevo **`caseta`** («Vigilancia – Agendar citas») con el módulo nuevo `agendar_citas`; pensado para una cuenta compartida de caseta (nómina **9998**, como la cuenta DOCTOR 9999).
+  La pantalla busca al colaborador por nómina o nombre, muestra el calendario del servicio médico y los horarios libres (los ocupados salen tachados, sin decir de quién son) y deja un motivo opcional.
+  **Sólo crea consultas:** la cita la inserta la función `agendar_cita_vigilancia()` de la base (exige `tengo_modulo('agendar_citas')`, colaborador activo, fecha y hora no pasadas, una cita por persona por día;
+  el trigger `citas_validar` sigue revisando día, horario, cierre y empalmes). Las reglas de `citas` no cambiaron: esta cuenta **no puede leer, cambiar ni cancelar citas**. El motivo se guarda como
+  «Agendada por Vigilancia · …» y cada cita queda en la bitácora (`citas.creado_vigilancia`). **Módulo `exclusivo`** (propiedad nueva de `MODULOS` en `app.js`): el perfil que lo trae sólo ve sus módulos y «Mi cuenta»
+  —sin Inicio, Servicio médico ni Aviso de privacidad— y al entrar va directo a su pantalla. `agendar_citas` se agregó a los módulos asignables de `api.js` y Administración.
+  **Alta de la cuenta:** crear en Supabase *Authentication → Add user* `9998@nomina.zubex.com.mx` (Auto Confirm) y ligarla con `select alta_persona('9998','VIGILANCIA','empleado','caseta');`.
 - **3.1.0** — **Módulos 2 y 5 del plan, en PILOTO (sólo Administración):** `moper.html` (MOPER — Movimientos de Personal) y `prestamos.html` (Préstamos y Adelantos de Nómina), más la vista compartida «Firmantes»
   (`assets/page-moper.js`, `assets/page-prestamos.js`, `assets/flujo-comun.js`; migraciones 49, 50 y 51). Parten de los artefactos compartidos «MOPER — Aplicativo (prototipo)» y «Solicitud de préstamos personales y adelantos de nómina»,
   reconstruidos con datos reales: las **rutas de firma y los cambios de estado los calcula la base de datos** (funciones `moper_*` y `prestamos_*`; las tablas sólo se leen), el **motor de reglas de préstamos** vive en `prestamos_evaluar()`

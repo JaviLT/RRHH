@@ -6,7 +6,7 @@
   'use strict';
 
   const API = global.ZX_API;
-  const VERSION = '3.1.0';
+  const VERSION = '3.2.0';
 
   /* ---------------- Tipografía de marca ----------------
      El manual de marca pide Poppins con fallback a Segoe UI. Cargarla con un
@@ -74,6 +74,11 @@
       desc: 'Solicitudes de alta, cambio de departamento o de puesto, cambio de sueldo y baja, con su ruta de firmas.' },
     { id: 'prestamos', soloAdmin: true, nombre: 'Préstamos y Adelantos de Nómina', ico: '💵', url: 'prestamos.html',
       desc: 'Solicitudes de préstamo personal y adelanto de nómina: reglas de política, firmas e indicadores.' },
+    /* Cuenta de caseta (Vigilancia): sólo agenda consultas médicas a nombre de otros empleados, por la función
+       agendar_cita_vigilancia() de la base (no lee ni modifica citas). `exclusivo`: el perfil que lo trae ve sólo
+       sus módulos y «Mi cuenta», sin las secciones personales (Inicio, Servicio médico, Aviso de privacidad). */
+    { id: 'agendar_citas', exclusivo: true, nombre: 'Agendar cita médica', ico: '📅', url: 'agendar.html',
+      desc: 'Agenda consultas con el servicio médico a nombre de cualquier colaborador.' },
     { id: 'rrhh', activo: false,       nombre: 'Recursos Humanos',  ico: '🗂️', url: 'rrhh.html',
       desc: 'Movimientos RHF-34, maestro de colaboradores y expediente documental.' },
     { id: 'admin',      nombre: 'Administración',    ico: '⚙️', url: 'admin.html',
@@ -101,14 +106,23 @@
      empleado tomado de la lista. Antes recibía sólo un string de rol;
      ahora resuelve el perfil en vivo contra el store (perfilesSync), por
      eso un perfil creado desde Administración funciona sin tocar código. */
+  const perfilDe = (persona) => {
+    const perfiles = (global.ZX_API && global.ZX_API.perfilesSync) ? global.ZX_API.perfilesSync() : [];
+    return perfiles.find(x => x.id === (persona || {}).perfil) || null;
+  };
+  /* Módulo `exclusivo` que trae el perfil de la persona (p. ej. la cuenta de Vigilancia), o null. */
+  function moduloExclusivo(persona) {
+    const p = perfilDe(persona);
+    return p ? (MODULOS.find(m => m.exclusivo && moduloActivo(m) && p.modulos.indexOf(m.id) >= 0) || null) : null;
+  }
   function puede(persona, moduloId) {
     const m = MODULOS.find(x => x.id === moduloId);
     if (!m || !moduloActivo(m) || !persona) return false;
     if (m.soloAdmin && persona.perfil !== 'admin') return false;          // módulos en piloto: sólo Administración
+    const p = perfilDe(persona);
+    if (moduloExclusivo(persona)) return m.id === 'cuenta' || !!(p && p.modulos.indexOf(moduloId) >= 0);   // cuenta de un solo uso: nada más
     if (m.roles === '*') return true;
     if (m.nivelExtra && persona.nivel === m.nivelExtra) return true;
-    const perfiles = (global.ZX_API && global.ZX_API.perfilesSync) ? global.ZX_API.perfilesSync() : [];
-    const p = perfiles.find(x => x.id === persona.perfil);
     return !!(p && p.modulos.indexOf(moduloId) >= 0);
   }
   /* Módulos visibles en menús y matrices */
@@ -487,7 +501,8 @@
     empleados: 'Datos laborales', colaborador_datos: 'Datos personales', documentos_laborales: 'Documento laboral', documentos_no_aplica: 'Documento «no aplica»', catalogo_documentos_laborales: 'Documento requerido',
     moper_solicitudes: 'Solicitud MOPER', prestamos_solicitudes: 'Solicitud de préstamo o adelanto', prestamos_parametros: 'Parámetro de préstamos', flujo_firmantes: 'Firmante designado' };
   const FIJAS_BIT = { 'expediente.consultar': 'Consulta del expediente', 'documento.consultar': 'Apertura de documento', 'expediente.imprimir': 'Impresión del expediente',
-    'expediente_laboral.consultar': 'Consulta del perfil (datos personales y documentos)', 'documento_laboral.consultar': 'Apertura de documento laboral' };
+    'expediente_laboral.consultar': 'Consulta del perfil (datos personales y documentos)', 'documento_laboral.consultar': 'Apertura de documento laboral',
+    'citas.creado_vigilancia': 'Cita agendada por Vigilancia' };
   function etiquetaAccion(a) {
     a = String(a || ''); if (FIJAS_BIT[a]) return FIJAS_BIT[a];
     const p = a.split('.'); return ENT_BIT[p[0]] && p[1] ? ENT_BIT[p[0]] + ' ' + p[1] : a;
@@ -718,7 +733,7 @@
   }
 
   global.ZX = {
-    VERSION, MODULOS, modulosVisibles, puede, NIVEL_NOMBRE, PERFIL_NOMBRE, ACCESO_TEXTO,
+    VERSION, MODULOS, modulosVisibles, puede, moduloExclusivo, NIVEL_NOMBRE, PERFIL_NOMBRE, ACCESO_TEXTO,
     esAprobador, esClinico, esRRHH, esVigilancia, esAdmin, notaConservacion,
     esc, $, $$, MESES, DIAS,
     hoyISO, parse, fmt, fmtDT, fmtLargo, MES3, iso, sumaDias, diffDias, antiguedad, edad, iniciales, imc, alHash,

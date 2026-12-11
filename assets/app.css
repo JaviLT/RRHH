@@ -526,3 +526,20 @@ a.tb-avatar:hover{filter:brightness(1.12)}
 .grafica svg{width:100%;height:auto;display:block}.leyenda{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-top:6px}.leyenda i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
 .firmante-chip{display:inline-flex;align-items:center;gap:6px;background:#dbeafe;color:#0D18A8;border-radius:20px;padding:3px 6px 3px 10px;font-size:12px;font-weight:600;margin:0 6px 6px 0}
 .firmante-chip button{border:0;background:transparent;cursor:pointer;color:#0D18A8;font-size:14px;line-height:1;padding:0 2px}
+
+/* ---- Agendar cita (cuenta de Vigilancia) · v3.2.0 ---- */
+.ag-n{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--zx);color:#fff;font-size:12px;font-weight:700;margin-right:8px}
+.ag-op{display:block;width:100%;text-align:left;font:inherit;background:var(--c1);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:9px 12px;margin-bottom:7px;cursor:pointer}
+.ag-op:hover,.ag-op.prim{border-color:var(--zx-ac)}
+.ag-op small,.ag-elegido small{display:block;color:var(--tx2);font-size:11.5px;margin-top:1px}
+.ag-elegido{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--zx-ac);background:var(--zx-soft);border-radius:10px;padding:12px 14px}
+.ag-elegido b{font-size:14.5px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:7px;margin:10px 0 6px}
+.slot{background:var(--c);border:1px solid var(--bd);border-radius:9px;padding:9px 4px;font-size:13px;font-weight:600;color:var(--tx);text-align:center;transition:.15s}
+.slot:hover:not(:disabled){border-color:var(--zx-ac)}
+.slot.sel{background:var(--zx);border-color:var(--zx);color:#fff}
+.slot:disabled{background:var(--c2);color:var(--tx3);font-weight:400;text-decoration:line-through;cursor:not-allowed}
+.ag-resumen{margin-top:12px;font-size:13px;min-height:20px}
+[data-theme=dark] .res-box.ok{background:var(--gns);color:var(--gnt)}
+.ag-dh{display:grid;grid-template-columns:minmax(250px,320px) 1fr;gap:18px;align-items:start}
+@media(max-width:1180px){.ag-dh{grid-template-columns:1fr}.ag-dh .cal{max-width:380px}}
